@@ -1,0 +1,87 @@
+{
+    "session_id": "experiment_session_001",
+    "camera_config": {
+        "camera_position_m": [
+            2.0,
+            0.0,
+            2.5
+        ],
+        "fov_deg": 0.0,
+        "sensor_width_mm": 36.0,
+        "sensor_height_mm": 24.0,
+        "focal_length_mm": 2.999999761581421,
+        "near_clipping_plane_m": 0.009999999776482582,
+        "far_clipping_plane_m": 2.509999990463257
+    },
+    "microphone_config": {
+        "audio_sample_rate_hz": 0,
+        "audio_bit_depth": 0,
+        "mic_positions_m": [
+            {
+                "object_id": 1,
+                "position": [
+                    0.11999999731779099,
+                    4.550000190734863,
+                    2.490000009536743
+                ]
+            },
+            {
+                "object_id": 2,
+                "position": [
+                    2.4000000953674318,
+                    4.5,
+                    2.0
+                ]
+            },
+            {
+                "object_id": 3,
+                "position": [
+                    4.550000190734863,
+                    4.550000190734863,
+                    2.4800000190734865
+                ]
+            },
+            {
+                "object_id": 4,
+                "position": [
+                    4.5,
+                    2.3399999141693117,
+                    2.0
+                ]
+            },
+            {
+                "object_id": 5,
+                "position": [
+                    4.550000190734863,
+                    0.11999999731779099,
+                    2.490000009536743
+                ]
+            },
+            {
+                "object_id": 6,
+                "position": [
+                    2.4000000953674318,
+                    0.1599999964237213,
+                    2.0
+                ]
+            },
+            {
+                "object_id": 7,
+                "position": [
+                    0.11999999731779099,
+                    0.11999999731779099,
+                    2.490000009536743
+                ]
+            },
+            {
+                "object_id": 8,
+                "position": [
+                    2.390000104904175,
+                    2.25,
+                    2.490000009536743
+                ]
+            }
+        ],
+        "mic_directivity": "Omni"
+    }
+}
