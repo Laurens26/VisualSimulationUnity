@@ -54,10 +54,6 @@ public class RGBD_Capture_And_Send : MonoBehaviour
         // depthCameraDisplay.targetDisplay = 1;
 
         // Setup RenderTextures
-        rgbRT = new RenderTexture(width, height, 24);
-        depthRT = new RenderTexture(width, height, 24);
-        rgbCamera.targetTexture = rgbRT;
-        depthCamera.targetTexture = depthRT;
         depthCamera.depthTextureMode = DepthTextureMode.Depth;  // Also render depth information
 
         // TCP sender
@@ -100,24 +96,39 @@ public class RGBD_Capture_And_Send : MonoBehaviour
         // Write ground_truth_source.jsonl
         WriteSpeakerPositionsToJsonl(timestamp);
 
-        // Save depth texture to file when "F" key is pressed
-        if (Input.GetKeyDown(KeyCode.F))
-        {
-            CameraImageSaver.SaveRenderTexture(rgbRT, saveFolder, "RGBCamera", width, height);
-            CameraImageSaver.SaveRenderTexture(depthRT, saveFolder, "DepthCamera", width, height);
-        }
     }
 
     void CaptureAndSendImages(string timestamp)
     {
-        // Capture and send rgb + depth frames
+        // Capture RGB
+        RenderTexture tempRGB = RenderTexture.GetTemporary(width, height, 24);
+        rgbCamera.targetTexture = tempRGB;
         rgbCamera.Render();
+        byte[] rgbBytes = CaptureTexture(tempRGB);
+        rgbCamera.targetTexture = null; // important: restore normal display output
+
+
+        // Capture Depth
+        RenderTexture tempDepth = RenderTexture.GetTemporary(width, height, 24);
+        depthCamera.targetTexture = tempDepth;
         depthCamera.Render();
-        byte[] rgbBytes = CaptureTexture(rgbRT);
-        byte[] depthBytes = CaptureTexture(depthRT);
+        byte[] depthBytes = CaptureTexture(tempDepth);
+
+        depthCamera.targetTexture = null;
 
         // Sent RGB and Depth images as PNG via TCP
         tcpSender.SendImages(rgbBytes, depthBytes, timestamp);
+
+        // Save depth texture to file when "F" key is pressed
+        if (Input.GetKeyDown(KeyCode.F))
+        {
+            CameraImageSaver.SaveRenderTexture(tempRGB, saveFolder, "RGBCamera", width, height);
+            CameraImageSaver.SaveRenderTexture(tempDepth, saveFolder, "DepthCamera", width, height);
+        }
+
+        // Release memory
+        RenderTexture.ReleaseTemporary(tempRGB);
+        RenderTexture.ReleaseTemporary(tempDepth);
     }
 
     byte[] CaptureTexture(RenderTexture rt)
