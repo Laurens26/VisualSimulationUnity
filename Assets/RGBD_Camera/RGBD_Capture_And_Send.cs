@@ -15,15 +15,13 @@ public class RGBD_Capture_And_Send : MonoBehaviour
     public int width = 1920;
     public int frameRate = 1; // global FPS
 
-    // Define Cameras for screen rendering
-    private Camera rgbCameraDisplay;
-    private Camera depthCameraDisplay;
-
     // Define Cameras and RenderTextures for internal processing
     public Camera rgbCamera;
     public Camera depthCamera;
     private RenderTexture rgbRT;
     private RenderTexture depthRT;
+    Texture2D rgbTexture;
+    Texture2D depthTexture;
 
     // Settings to save images
     private string saveFolder = "Assets/AV_Simulation_Run1"; // Folder to save depth images
@@ -47,11 +45,15 @@ public class RGBD_Capture_And_Send : MonoBehaviour
         // Set global unity framerate (not camera only)
         Application.targetFrameRate = frameRate;
 
-        // Camera screen renderer settings (uncomment in to see the screen renderer Display1 and Display2, otherwise keep uncomment Editor Screen Renderer or RenderTextures can be active at the same time.)
-        if (Display.displays.Length > 1) Display.displays[1].Activate();  // Display 1 = index 1
-        if (Display.displays.Length > 2) Display.displays[2].Activate();  // Display 2 = index 2
-        // rgbCameraDisplay.targetDisplay = 0;
-        // depthCameraDisplay.targetDisplay = 1;
+        // Allocate RenderTextures once
+        rgbRT = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+        rgbRT.Create();
+        depthRT = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+        depthRT.Create();
+
+        // Allocate Texture2Ds once
+        rgbTexture = new Texture2D(width, height, TextureFormat.RGB24, false);
+        depthTexture = new Texture2D(width, height, TextureFormat.RGB24, false);
 
         // Setup RenderTextures
         depthCamera.depthTextureMode = DepthTextureMode.Depth;  // Also render depth information
@@ -100,21 +102,19 @@ public class RGBD_Capture_And_Send : MonoBehaviour
 
     void CaptureAndSendImages(string timestamp)
     {
-        // Capture RGB
-        RenderTexture tempRGB = RenderTexture.GetTemporary(width, height, 24);
-        rgbCamera.targetTexture = tempRGB;
-        rgbCamera.Render();
-        byte[] rgbBytes = CaptureTexture(tempRGB);
-        rgbCamera.targetTexture = null; // important: restore normal display output
+        // Capture distorted RGB image from camera rgbCamera 
+        rgbCamera.targetTexture = rgbRT;    // Take the texture from here
+        rgbCamera.Render();                 // Render the texture
+        rgbCamera.targetTexture = null;
 
-
-        // Capture Depth
-        RenderTexture tempDepth = RenderTexture.GetTemporary(width, height, 24);
-        depthCamera.targetTexture = tempDepth;
+        // Capture distorted Depth image from camera depthCamera 
+        depthCamera.targetTexture = depthRT;
         depthCamera.Render();
-        byte[] depthBytes = CaptureTexture(tempDepth);
-
         depthCamera.targetTexture = null;
+
+        // Copy RGB and Depth RenderTextures from from GPU to CPU to be able to send them via TCP
+        byte[] rgbBytes = CaptureTexture(rgbRT, rgbTexture);
+        byte[] depthBytes = CaptureTexture(depthRT, depthTexture);
 
         // Sent RGB and Depth images as PNG via TCP
         tcpSender.SendImages(rgbBytes, depthBytes, timestamp);
@@ -122,28 +122,20 @@ public class RGBD_Capture_And_Send : MonoBehaviour
         // Save depth texture to file when "F" key is pressed
         if (Input.GetKeyDown(KeyCode.F))
         {
-            CameraImageSaver.SaveRenderTexture(tempRGB, saveFolder, "RGBCamera", width, height);
-            CameraImageSaver.SaveRenderTexture(tempDepth, saveFolder, "DepthCamera", width, height);
+            CameraImageSaver.SaveRenderTexture(rgbRT, saveFolder, "RGBCamera", width, height);
+            CameraImageSaver.SaveRenderTexture(depthRT, saveFolder, "DepthCamera", width, height);
         }
-
-        // Release memory
-        RenderTexture.ReleaseTemporary(tempRGB);
-        RenderTexture.ReleaseTemporary(tempDepth);
     }
 
-    byte[] CaptureTexture(RenderTexture rt)
+    byte[] CaptureTexture(RenderTexture rt, Texture2D reusableTex)
     {
-        // Set the active RenderTexture to the one passed
         RenderTexture.active = rt;
-        Texture2D tex = new Texture2D(width, height, TextureFormat.RGB24, false);
-        tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-        tex.Apply();
+        reusableTex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+        reusableTex.Apply();
         RenderTexture.active = null;
 
-        // Convert Texture2D to PNG
-        byte[] bytes = tex.EncodeToPNG(); // Use PNG for depth if needed
-        Destroy(tex);
-        return bytes;
+        // Convert to PNG only if needed
+        return reusableTex.EncodeToPNG();
     }
 
     void WriteSpeakerPositionsToJsonl(string timestamp)
