@@ -47,10 +47,8 @@ Shader "Hidden/DepthImageEffectShader"
                 float rawdepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv);
                 float depth = LinearEyeDepth(rawdepth); // Make depth linear to the view frustum
 
-                // Normalize depth by near and far clipping plane
-                float near_clipping_plane = _ProjectionParams.y;
-                float far_clipping_plane = _ProjectionParams.z;
-                float normalized_depth = (depth - near_clipping_plane) / (far_clipping_plane - near_clipping_plane);
+                // Normalize between 0 and camera height
+                float normalized_depth = depth / _WorldSpaceCameraPos.y;
 
                 // Invert depth value to make near white and far black.
                 normalized_depth = 1-normalized_depth;
