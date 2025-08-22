@@ -92,6 +92,12 @@ public class RGBD_Capture_And_Send : MonoBehaviour
         double relative_timestamp = Time.timeAsDouble - startTimestamp;
         string timestamp = (relative_timestamp).ToString("F16", CultureInfo.InvariantCulture);
 
+        // Send RGB and Depth images via TCP
+        CaptureAndSendImages(timestamp);
+
+        // Write ground_truth_source.jsonl
+        WriteSpeakerPositionsToJsonl(timestamp);
+
         if (relative_timestamp >= simulationDuration_s)
         {
             Debug.Log("Simulation duration reached. Quitting...");
@@ -102,12 +108,6 @@ public class RGBD_Capture_And_Send : MonoBehaviour
             #endif
             return; // Prevent extra processing
         }
-
-        // Send RGB and Depth images via TCP
-        CaptureAndSendImages(timestamp);
-
-        // Write ground_truth_source.jsonl
-        WriteSpeakerPositionsToJsonl(timestamp);
 
     }
 
