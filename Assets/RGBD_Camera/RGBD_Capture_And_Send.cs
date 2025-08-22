@@ -9,11 +9,11 @@ using System.Globalization;
 
 public class RGBD_Capture_And_Send : MonoBehaviour
 {
-    public Material material;
     // General camera settings
     public int height = 1080;
     public int width = 1920;
-    public int frameRate = 1; // global FPS
+    public float fixedSimulationTime_s = 1.0f;
+    public double simulationDuration_s = 10.0; // seconds
 
     // Define Cameras and RenderTextures for internal processing
     public Camera rgbCamera;
@@ -42,8 +42,15 @@ public class RGBD_Capture_And_Send : MonoBehaviour
         // Get simulation start time
         startTimestamp = Time.timeAsDouble;
 
-        // Set global unity framerate (not camera only)
-        Application.targetFrameRate = frameRate;
+        // Force simulation to run in 1-second steps
+        Time.fixedDeltaTime = fixedSimulationTime_s;       // simulation tick = 1000ms
+        Time.maximumDeltaTime = fixedSimulationTime_s;     // never accumulate more than 1s backlog
+        Time.timeScale = 1.0f;            // keep realtime scale
+        
+        Application.targetFrameRate = 1;  // try to render once per tick
+        QualitySettings.vSyncCount = 0;   // disable vsync
+        // rgbCamera.enabled = false;      // prevent Unity from rendering automatically every frame:
+        // depthCamera.enabled = false;  // prevent Unity from rendering automatically every frame:
 
         // Allocate RenderTextures once
         rgbRT = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
@@ -54,9 +61,6 @@ public class RGBD_Capture_And_Send : MonoBehaviour
         // Allocate Texture2Ds once
         rgbTexture = new Texture2D(width, height, TextureFormat.RGB24, false);
         depthTexture = new Texture2D(width, height, TextureFormat.RGB24, false);
-
-        // Setup RenderTextures
-        depthCamera.depthTextureMode = DepthTextureMode.Depth;  // Also render depth information
 
         // TCP sender
         tcpSender = (TcpDataSender)FindFirstObjectByType(typeof(TcpDataSender)); // Search for the first GameObject that has this component. Make sure one GameObject has this component
@@ -81,16 +85,23 @@ public class RGBD_Capture_And_Send : MonoBehaviour
 
     }
 
-    void OnRenderImage(RenderTexture source, RenderTexture dest)
-    {
-        Graphics.Blit(source, dest, material);
-    }
-
     // Update is called once per frame
-    void Update()
+    void FixedUpdate()
     {
         // Compute relative timestamp in seconds e.g. "0.12345678"
-        string timestamp = (Time.timeAsDouble - startTimestamp).ToString("F16", CultureInfo.InvariantCulture);
+        double relative_timestamp = Time.timeAsDouble - startTimestamp;
+        string timestamp = (relative_timestamp).ToString("F16", CultureInfo.InvariantCulture);
+
+        if (relative_timestamp >= simulationDuration_s)
+        {
+            Debug.Log("Simulation duration reached. Quitting...");
+            #if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false; // Stop in editor
+            #else
+            Application.Quit(); // Stop in build
+            #endif
+            return; // Prevent extra processing
+        }
 
         // Send RGB and Depth images via TCP
         CaptureAndSendImages(timestamp);
@@ -103,13 +114,13 @@ public class RGBD_Capture_And_Send : MonoBehaviour
     void CaptureAndSendImages(string timestamp)
     {
         // Capture distorted RGB image from camera rgbCamera 
-        rgbCamera.targetTexture = rgbRT;    // Take the texture from here
-        rgbCamera.Render();                 // Render the texture
+        rgbCamera.targetTexture = rgbRT;        // Take the texture from here
+        rgbCamera.Render();                     // Render the texture manually
         rgbCamera.targetTexture = null;
 
         // Capture distorted Depth image from camera depthCamera 
-        depthCamera.targetTexture = depthRT;
-        depthCamera.Render();
+        depthCamera.targetTexture = depthRT;    // Take the texture from here
+        depthCamera.Render();                   // Render the texture manually
         depthCamera.targetTexture = null;
 
         // Copy RGB and Depth RenderTextures from from GPU to CPU to be able to send them via TCP
