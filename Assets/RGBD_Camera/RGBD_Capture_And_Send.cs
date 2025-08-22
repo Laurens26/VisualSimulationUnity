@@ -215,8 +215,6 @@ public class RGBD_Capture_And_Send : MonoBehaviour
             configData.camera_config.sensor_width_mm = Camera.main.sensorSize.x;
             configData.camera_config.sensor_height_mm = Camera.main.sensorSize.y;
             configData.camera_config.focal_length_mm = Camera.main.focalLength;
-            configData.camera_config.near_clipping_plane_m = Camera.main.nearClipPlane;
-            configData.camera_config.far_clipping_plane_m = Camera.main.farClipPlane;
         }
 
         // Get 3d microphone positions
@@ -300,8 +298,6 @@ public class RGBD_Capture_And_Send : MonoBehaviour
         public float sensor_width_mm;
         public float sensor_height_mm;
         public float focal_length_mm;
-        public float near_clipping_plane_m;
-        public float far_clipping_plane_m;
     }
 
     [Serializable]
