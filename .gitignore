@@ -101,6 +101,3 @@ InitTestScene*.unity*
 # Images
 *.png
 *.png.meta
-
-# RWTH VAServer Application
-/VAServer_v2024a
