@@ -64,8 +64,12 @@ Material:
     - _Aspect: 1.7777778
     - _BumpScale: 1
     - _Cutoff: 0.5
+    - _Cx: 960
+    - _Cy: 540
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
+    - _Fx: 1
+    - _Fy: 1
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1

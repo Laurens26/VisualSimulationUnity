@@ -59,7 +59,7 @@ Shader "Custom/BarrelDistortionEffect"
 
                 // If outside bounds, sample black
                 if (distortedUV.x < 0.0 || distortedUV.x > 1.0 || distortedUV.y < 0.0 || distortedUV.y > 1.0)
-                    return 0;
+                    return fixed4(0,0,0,0);
 
                 return tex2D(_MainTex, distortedUV);
             }

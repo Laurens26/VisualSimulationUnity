@@ -3,16 +3,23 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public class PhysicalCameraSimulator : MonoBehaviour
 {
+    public static PhysicalCameraSimulator Instance { get; private set; }
     [Header("Target Output Resolution")]
     public int finalWidth = 1920;
     public int finalHeight = 1080;
 
     [Header("Distortion Shader")]
     public Material barrelMaterial;
-    [Range(-1f, 1f)] public float k1 = -0.2f;
-    [Range(-1f, 1f)] public float k2 = 0f;
-    [Range(-1f, 1f)] public float k3 = 0f;
-    [Range(-1f, 1f)] public float k4 = 0f;
+
+    // Camera intrinsics
+    [Range(-3f, 3f)] public float fx = 1.0f;   
+    [Range(-3f, 3f)] public float fy = 1.0f;
+    [Range(0f, 1920)] public int cx = 960;    // 960 = 1920 / 2 
+    [Range(0f, 1080)] public int cy = 540;    // 540 = 1080 / 2 
+    [Range(-1f, 1f)] public float k1 = 0.0f;
+    [Range(-1f, 1f)] public float k2 = 0.0f;
+    [Range(-1f, 1f)] public float k3 = 0.0f;
+    [Range(-1f, 1f)] public float k4 = 0.0f;
 
     [Header("Extra RenderTexture Margin")]
     [Tooltip("Extra area to prevent black borders from barrel distortion (e.g., 0.165 = 16.5%)")]
@@ -26,6 +33,7 @@ public class PhysicalCameraSimulator : MonoBehaviour
 
     void Awake()
     {
+        Instance = this;   // Allow global access
         cam = GetComponent<Camera>();
 
         // Ensure physical camera properties are used
@@ -66,8 +74,16 @@ public class PhysicalCameraSimulator : MonoBehaviour
             barrelMaterial.SetFloat("_K2", k2);
             barrelMaterial.SetFloat("_K3", k3);
             barrelMaterial.SetFloat("_K4", k4);
+            barrelMaterial.SetFloat("_Fx", fx);
+            barrelMaterial.SetFloat("_Fy", fy);
+            barrelMaterial.SetFloat("_Cx", cx);
+            barrelMaterial.SetFloat("_Cy", cy);
             Graphics.Blit(largeRT, tempDistorted, barrelMaterial);
             distortedRT = tempDistorted;
+        }
+        else
+        {
+            distortedRT = largeRT;
         }
 
         // Step 3: Crop center to final resolution
