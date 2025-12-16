@@ -4,6 +4,8 @@ using System.Net;
 using System.IO;
 using System;
 using System.Threading;
+using UnityEngine.Rendering;
+
 
 public class TcpDataSender : MonoBehaviour
 {
@@ -41,7 +43,7 @@ public class TcpDataSender : MonoBehaviour
         }
     }
 
-    public void SendImages(byte[] rgbBytes, byte[] depthBytes, string timestamp)
+    public void SendImages(byte[] rgbBytes, byte[] depthBytes, string timestamp, string saveFolder)
     {
         if (!isConnected || stream == null)
         {
@@ -58,6 +60,11 @@ public class TcpDataSender : MonoBehaviour
                 byte[] tsBytes = System.Text.Encoding.UTF8.GetBytes(timestamp);
                 writer.Write(tsBytes.Length);
                 writer.Write(tsBytes);
+
+                // Send saveFolder string (length-prefixed)
+                byte[] sfBytes = System.Text.Encoding.UTF8.GetBytes(saveFolder);
+                writer.Write(sfBytes.Length);
+                writer.Write(sfBytes);
 
                 // RGB image
                 writer.Write(rgbBytes.Length);
