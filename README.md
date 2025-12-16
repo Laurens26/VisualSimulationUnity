@@ -61,10 +61,15 @@ Each simulation session generates a structured output folder as follows:
     ├── video_tracking.jsonl
     └── audio_video_tracking.jsonl
 ```
+## Dependencies
+
+* Unity 6000.1.6f1
+* Optional: 3D human models from [RenderPeople](https://renderpeople.com/free-3d-people/)
+
 
 ## Installation
 
-1. Install **6000.1.6f1**
+1. Install **Unity**
 2. Clone the repository:
 
    ```bash
@@ -85,11 +90,6 @@ Each simulation session generates a structured output folder as follows:
    * Export the current 3D speaker positions to `groundtruth_sources.jsonl`.
    * Update at a fixed frequency (default 10 Hz).
 
-
-## Dependencies
-
-* Unity 6000.1.6f1
-* Optional: 3D human models from [RenderPeople](https://renderpeople.com/free-3d-people/)
 
 ## Contact
 
